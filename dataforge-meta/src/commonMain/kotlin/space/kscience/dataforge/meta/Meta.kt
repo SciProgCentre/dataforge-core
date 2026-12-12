@@ -145,6 +145,29 @@ public fun Meta.getIndexed(name: Name): Map<String?, Meta> {
 public fun Meta.getIndexed(name: String): Map<String?, Meta> = getIndexed(name.parseAsName(true))
 
 /**
+ * Retrieves a list of `Meta` nodes indexed under the specified `name`. The items are sorted
+ * by their index before being returned as a list.
+ *
+ * @param name The name used to locate and filter indexed `Meta` nodes.
+ * @return A list of indexed `Meta` nodes, sorted by their index.
+ */
+public fun Meta.getIndexedList(name: Name): List<Meta> = getIndexed(name).entries.sortedWith(
+    //sort by index
+    compareBy(space.kscience.dataforge.names.NameIndexComparator) { it.key }
+).map { it.value }
+
+/**
+ * Retrieves a list of indexed [Meta] nodes located by the specified string name.
+ *
+ * The provided [name] is parsed as a [Name], then used to find indexed nodes.
+ * Returned nodes are sorted by their index.
+ *
+ * @param name The string representation of the name used to locate indexed [Meta] nodes.
+ * @return A list of indexed [Meta] nodes sorted by their index.
+ */
+public fun Meta.getIndexedList(name: String): List<Meta> = getIndexedList(name.parseAsName())
+
+/**
  * A meta node that ensures that all of its descendants has at least the same type.
  *
  */

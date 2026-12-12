@@ -12,6 +12,7 @@
 ### Removed
 
 ### Fixed
+- getIndexedList extensions moved from `names` to `meta` package
 
 ### Security
 
