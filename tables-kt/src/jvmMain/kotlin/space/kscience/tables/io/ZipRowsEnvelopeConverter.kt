@@ -8,7 +8,6 @@ import space.kscience.dataforge.io.Envelope
 import space.kscience.dataforge.io.asBinary
 import space.kscience.dataforge.io.toByteArray
 import space.kscience.dataforge.meta.*
-import space.kscience.dataforge.names.getIndexedList
 import space.kscience.dataforge.names.parseAsName
 import space.kscience.tables.*
 import java.io.ByteArrayInputStream
