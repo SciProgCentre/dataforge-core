@@ -5,6 +5,8 @@ import space.kscience.dataforge.misc.DFExperimental
 import space.kscience.dataforge.misc.ThreadSafe
 import space.kscience.dataforge.names.*
 import kotlin.js.JsName
+import kotlin.time.Duration
+import kotlin.time.Instant
 
 
 /**
@@ -148,6 +150,16 @@ public infix fun String.put(array: DoubleArray) {
 context(mutableMeta: MutableMeta)
 public infix fun String.put(array: ByteArray) {
     mutableMeta.setValue(parseAsName(), array.asValue())
+}
+
+context(mutableMeta: MutableMeta)
+public infix fun String.put(instant: Instant) {
+    mutableMeta.setValue(parseAsName(), instant.asValue())
+}
+
+context(mutableMeta: MutableMeta)
+public infix fun String.put(duration: Duration) {
+    mutableMeta.setValue(parseAsName(), duration.asValue())
 }
 
 context(mutableMeta: MutableMeta)

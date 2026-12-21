@@ -14,7 +14,7 @@ The library is intended as multiplatform. It supports JVM, JS, Wasm and Native t
 
 ## Artifact:
 
-The Maven coordinates of this project are `space.kscience:tables-kt:0.13.0`.
+The Maven coordinates of this project are `space.kscience:tables-kt:0.13.1`.
 
 **Gradle Kotlin DSL:**
 ```kotlin
@@ -24,7 +24,7 @@ repositories {
 }
 
 dependencies {
-    implementation("space.kscience:tables-kt:0.13.0")
+    implementation("space.kscience:tables-kt:0.13.1")
 }
 ```
 
