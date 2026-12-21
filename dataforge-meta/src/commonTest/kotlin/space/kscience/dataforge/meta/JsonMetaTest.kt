@@ -90,6 +90,21 @@ class JsonMetaTest {
         }
 
         assertEquals(jsonArrayWithArrayInObject, jsonArrayWithArrayInObject.toMeta().toJson())
+
+        val complexNested = buildJsonObject {
+            put("matrix", buildJsonArray {
+                addJsonArray { add(1); add(2) }
+                addJsonArray { add(3); add(4) }
+            })
+            put("nestedObjects", buildJsonArray {
+                addJsonArray {
+                    add(buildJsonObject { put("a", 1) })
+                    add(buildJsonObject { put("b", 2) })
+                }
+            })
+        }
+
+        assertEquals(complexNested, complexNested.toMeta().toJson())
     }
 
     @Test

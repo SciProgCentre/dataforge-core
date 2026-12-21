@@ -38,9 +38,17 @@ private fun String.toJsonKey(descriptor: MetaDescriptor?) = descriptor?.attribut
  * @param index optional index of this node among same-name siblings to include in the resulting JSON object.
  * @return the JSON element representing this meta node.
  */
-private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): JsonElement = if (items.isEmpty()) {
-    value?.toJson(descriptor) ?: JsonObject(emptyMap())
-} else {
+private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): JsonElement {
+    // evaluate json array case. No other items but json array elements should be present
+    getIndexedList(Meta.JSON_ARRAY_KEY).takeIf { it.isNotEmpty() }?.let { arrayMeta ->
+        check(items.none { it.key.body != Meta.JSON_ARRAY_KEY }) { "Only json array elements are allowed in array element" }
+        return JsonArray(arrayMeta.map { it.toJson(descriptor) })
+    }
+
+    if (items.isEmpty()) {
+        return value?.toJson(descriptor) ?: JsonObject(emptyMap())
+    }
+
     val pairs: MutableList<Pair<String, JsonElement>> = items.entries.groupBy {
         it.key.body
     }.mapTo(ArrayList()) { (body, list) ->
@@ -76,7 +84,7 @@ private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): J
         pairs += Meta.VALUE_KEY to value!!.toJson(descriptor)
     }
 
-    JsonObject(pairs.toMap())
+    return JsonObject(pairs.toMap())
 }
 
 /**
@@ -84,16 +92,7 @@ private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): J
  * Meta without children is converted to either [JsonPrimitive] or [JsonArray] depending on the value type.
  * An empty Meta is converted to an empty JsonObject.
  */
-public fun Meta.toJson(descriptor: MetaDescriptor? = null): JsonElement {
-
-    // evaluate json array case. No other items but json array elements should be present
-    getIndexedList(Meta.JSON_ARRAY_KEY).takeIf { it.isNotEmpty() }?.let { arrayMeta ->
-        check(items.none { it.key.body != Meta.JSON_ARRAY_KEY }) { "Only json array elements are allowed in array element" }
-        return JsonArray(arrayMeta.map { it.toJson() })
-    }
-
-    return toJsonWithIndex(descriptor, null)
-}
+public fun Meta.toJson(descriptor: MetaDescriptor? = null): JsonElement = toJsonWithIndex(descriptor, null)
 
 /**
  * Convert a Json primitive to a [Value]
@@ -145,28 +144,11 @@ private fun MutableMap<NameToken, SealedMeta>.addJsonElement(
                 val indexKey = descriptor?.indexKey ?: Meta.INDEX_KEY
                 element.forEachIndexed { serial, childElement ->
 
-                    val index = if (element.size == 1) {
-                        null
-                    } else {
-                        (childElement as? JsonObject)
-                            ?.get(indexKey)?.jsonPrimitive?.content
-                            ?: serial.toString()
-                    }
+                    val index = (childElement as? JsonObject)
+                        ?.get(indexKey)?.jsonPrimitive?.content
+                        ?: serial.toString()
 
-                    val child: SealedMeta = when (childElement) {
-                        is JsonObject -> childElement.toMeta(descriptor)
-                        is JsonArray -> {
-                            val childValue = childElement.toValueOrNull(null)
-                            if (childValue == null) {
-                                childElement.toMeta(descriptor)
-                            } else {
-                                Meta(childValue)
-                            }
-                        }
-
-                        is JsonPrimitive -> Meta(childElement.toValue(null))
-                    }
-                    put(NameToken(key, index), child)
+                    put(NameToken(key, index), childElement.toMeta(descriptor))
                 }
             }
         }

@@ -12,7 +12,8 @@
 ### Removed
 
 ### Fixed
-- getIndexedList extensions moved from `names` to `meta` package
+- JsonArray round trip representation in meta.
+- getIndexedList extensions moved from `names` to `meta` package (compatibility methods left where they are).
 
 ### Security
 
