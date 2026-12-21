@@ -1,5 +1,8 @@
 package space.kscience.dataforge.names
 
+import space.kscience.dataforge.meta.Meta
+import space.kscience.dataforge.meta.getIndexedList as getIndexedListInMeta
+
 
 /**
  * A comparator for indices in a [Name]. If both indices are integers, compare them as integers.
@@ -20,3 +23,9 @@ public object NameIndexComparator : Comparator<String?> {
     }
 
 }
+
+@Deprecated("Use getIndexedList from space.kscience.dataforge.meta package")
+public fun Meta.getIndexedList(name: Name): List<Meta> = getIndexedListInMeta(name)
+
+@Deprecated("Use getIndexedList from space.kscience.dataforge.meta package")
+public fun Meta.getIndexedList(name: String): List<Meta> = getIndexedListInMeta(name)
