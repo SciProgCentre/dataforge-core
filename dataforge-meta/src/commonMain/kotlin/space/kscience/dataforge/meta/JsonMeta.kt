@@ -26,6 +26,18 @@ public fun Value.toJson(descriptor: MetaDescriptor? = null): JsonElement = when 
 //Use these methods to customize JSON key mapping
 private fun String.toJsonKey(descriptor: MetaDescriptor?) = descriptor?.attributes?.get("jsonName").string ?: this
 
+/**
+ * Converts this meta node to a JSON representation, preserving indexed same-name child nodes.
+ *
+ * Child nodes with the same body name are serialized as JSON arrays ordered by their name indices.
+ * A child index is included in the serialized object only when it is needed to preserve the original
+ * index value. If this node has no child items, its value is serialized directly, or an empty JSON
+ * object is returned when the value is absent.
+ *
+ * @param descriptor optional descriptor used to resolve child descriptors, index key names, and value serialization.
+ * @param index optional index of this node among same-name siblings to include in the resulting JSON object.
+ * @return the JSON element representing this meta node.
+ */
 private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): JsonElement = if (items.isEmpty()) {
     value?.toJson(descriptor) ?: JsonObject(emptyMap())
 } else {
@@ -43,11 +55,13 @@ private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): J
                 body to JsonArray(listOf(child))
             }
         } else {
-            val elements: List<JsonElement> = list.sortedWith(compareBy(NameIndexComparator) { it.key.index }).mapIndexed { index, entry ->
-                //Use index if it is not equal to the item order
-                val actualIndex = if (index.toString() != entry.key.index) entry.key.index else null
-                entry.value.toJsonWithIndex(childDescriptor, actualIndex)
-            }
+            val elements: List<JsonElement> = list
+                .sortedWith(compareBy(NameIndexComparator) { it.key.index })
+                .mapIndexed { index, entry ->
+                    //Use index if it is not equal to the item order
+                    val actualIndex = if (index.toString() != entry.key.index) entry.key.index else null
+                    entry.value.toJsonWithIndex(childDescriptor, actualIndex)
+                }
             body to JsonArray(elements)
         }
     }
@@ -71,13 +85,14 @@ private fun Meta.toJsonWithIndex(descriptor: MetaDescriptor?, index: String?): J
  * An empty Meta is converted to an empty JsonObject.
  */
 public fun Meta.toJson(descriptor: MetaDescriptor? = null): JsonElement {
-    val res =  toJsonWithIndex(descriptor, null)
-    //process corner case with top level json array
-    if(res is JsonObject && res.size == 1 && res.keys.firstOrNull() == Meta.JSON_ARRAY_KEY){
-        return res[Meta.JSON_ARRAY_KEY]!!
+
+    // evaluate json array case. No other items but json array elements should be present
+    getIndexedList(Meta.JSON_ARRAY_KEY).takeIf { it.isNotEmpty() }?.let { arrayMeta ->
+        check(items.none { it.key.body != Meta.JSON_ARRAY_KEY }) { "Only json array elements are allowed in array element" }
+        return JsonArray(arrayMeta.map { it.toJson() })
     }
 
-    return res
+    return toJsonWithIndex(descriptor, null)
 }
 
 /**
@@ -130,21 +145,20 @@ private fun MutableMap<NameToken, SealedMeta>.addJsonElement(
                 val indexKey = descriptor?.indexKey ?: Meta.INDEX_KEY
                 element.forEachIndexed { serial, childElement ->
 
-                    val index = (childElement as? JsonObject)
-                        ?.get(indexKey)?.jsonPrimitive?.content
-                        ?: serial.toString()
+                    val index = if (element.size == 1) {
+                        null
+                    } else {
+                        (childElement as? JsonObject)
+                            ?.get(indexKey)?.jsonPrimitive?.content
+                            ?: serial.toString()
+                    }
 
                     val child: SealedMeta = when (childElement) {
                         is JsonObject -> childElement.toMeta(descriptor)
                         is JsonArray -> {
                             val childValue = childElement.toValueOrNull(null)
                             if (childValue == null) {
-                                SealedMeta(
-                                    null,
-                                    hashMapOf<NameToken, SealedMeta>().apply {
-                                        addJsonElement(Meta.JSON_ARRAY_KEY, childElement, null)
-                                    }
-                                )
+                                childElement.toMeta(descriptor)
                             } else {
                                 Meta(childValue)
                             }
@@ -175,17 +189,22 @@ public fun JsonObject.toMeta(descriptor: MetaDescriptor? = null): SealedMeta {
     return SealedMeta(get(Meta.VALUE_KEY)?.toValueOrNull(descriptor), map)
 }
 
+public fun JsonArray.toMeta(descriptor: MetaDescriptor? = null): SealedMeta = if (all { it is JsonPrimitive }) {
+    Meta(map { it.toValueOrNull(descriptor) ?: error("Unreachable: should not contain objects") }.asValue())
+} else {
+    val elements = linkedMapOf<NameToken, SealedMeta>().apply {
+        this@toMeta.forEachIndexed { index, element ->
+            put(
+                NameToken(Meta.JSON_ARRAY_KEY, if (this@toMeta.size == 1) null else index.toString()),
+                element.toMeta(descriptor)
+            )
+        }
+    }
+    SealedMeta(null, elements)
+}
+
 public fun JsonElement.toMeta(descriptor: MetaDescriptor? = null): SealedMeta = when (this) {
     is JsonPrimitive -> Meta(toValue(descriptor))
     is JsonObject -> toMeta(descriptor)
-    is JsonArray -> if (all { it is JsonPrimitive }) {
-        Meta(map { it.toValueOrNull(descriptor) ?: error("Unreachable: should not contain objects") }.asValue())
-    } else {
-        SealedMeta(
-            null,
-            linkedMapOf<NameToken, SealedMeta>().apply {
-                addJsonElement(Meta.JSON_ARRAY_KEY, this@toMeta, null)
-            }
-        )
-    }
+    is JsonArray -> toMeta(descriptor)
 }

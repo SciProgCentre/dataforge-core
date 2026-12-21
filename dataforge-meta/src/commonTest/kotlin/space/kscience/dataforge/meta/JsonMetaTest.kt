@@ -75,11 +75,21 @@ class JsonMetaTest {
         assertEquals(jsonArray, jsonArray.toMeta().toJson())
 
 
+        val jsonArrayWithArray = JsonArray(listOf(jsonArray))
+
+        assertEquals(jsonArrayWithArray, jsonArrayWithArray.toMeta().toJson())
+
         val jsonWithChild = buildJsonObject {
-            "child" to jsonArray
+            put("array", jsonArray)
         }
 
         assertEquals(jsonWithChild, jsonWithChild.toMeta().toJson())
+
+        val jsonArrayWithArrayInObject = buildJsonObject {
+            put("array", jsonArrayWithArray)
+        }
+
+        assertEquals(jsonArrayWithArrayInObject, jsonArrayWithArrayInObject.toMeta().toJson())
     }
 
     @Test
