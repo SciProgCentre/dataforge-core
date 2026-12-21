@@ -3,7 +3,6 @@
 ## Unreleased
 
 ### Added
-- Meta extensions for instant and duration values.
 
 ### Changed
 
@@ -12,10 +11,23 @@
 ### Removed
 
 ### Fixed
-- JsonArray round trip representation in meta.
-- getIndexedList extensions moved from `names` to `meta` package (compatibility methods left where they are).
 
 ### Security
+
+## 0.13.1 - 2026-12-21
+
+### Added
+
+- Meta extensions for instant and duration values.
+
+### Changed
+
+- Kotlin 2.5 and KAR distribution.
+
+### Fixed
+
+- JsonArray round trip representation in meta.
+- getIndexedList extensions moved from `names` to `meta` package (compatibility methods left where they are).
 
 ## 0.13.0 - 2026-11-20
 
